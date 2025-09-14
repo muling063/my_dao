@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>移动端倒计时</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        
+        /* 日历组件样式 */
+        .calendar-widget {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 110px;
+            height: 105px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            padding: 10px;
+        }
+        
+        .calendar-month {
+            font-size: 14px;
+            font-weight: 600;
+            color: #d23a3a;
+            margin-bottom: 5px;
+        }
+        
+        .calendar-day {
+            font-size: 24px;
+            font-weight: 800;
+            color: #333;
+            line-height: 1;
+            margin: 3px 0;
+        }
+        
+        .calendar-weekday {
+            font-size: 12px;
+            color: #666;
+            margin-top: 3px;
+        }
+        
+        .calendar-year {
+            font-size: 10px;
+            color: #999;
+            margin-top: 3px;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 500px;
+            background-color: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            padding: 25px;
+            text-align: center;
+            margin-top: 30px; /* 为顶部日历留出空间 */
+        }
+        
+        h1 {
+            font-size: 28px;
+            margin-bottom: 15px;
+            color: #2c3e50;
+            font-weight: 700;
+        }
+        
+        .description {
+            color: #7f8c8d;
+            margin-bottom: 25px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        
+        .datetime-selector {
+            margin-bottom: 25px;
+        }
+        
+        .date-row, .time-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        
+        .select-group {
+            flex: 1;
+            text-align: left;
+        }
+        
+        .select-group label {
+            display: block;
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+        
+        select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 12px;
+            font-size: 16px;
+            background-color: #f8f9fa;
+            color: #2c3e50;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 16px;
+        }
+        
+        .button {
+            display: block;
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, #4a7dff, #3a6ae0);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            margin: 20px 0;
+            box-shadow: 0 4px 10px rgba(58, 106, 224, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 5px rgba(58, 106, 224, 0.3);
+        }
+        
+        .countdown {
+            margin-top: 20px;
+            padding: 25px;
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            border-radius: 20px;
+            color: white;
+            display: none;
+        }
+        
+        .countdown.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .countdown-title {
+            font-size: 20px;
+            margin-bottom: 20px;
+            font-weight: 600;
+        }
+        
+        .countdown-timer {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 20px;
+        }
+        
+        .time-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .time-value {
+            font-size: 32px;
+            font-weight: 800;
+            background: rgba(255, 255, 255, 0.15);
+            width: 60px;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            margin-bottom: 5px;
+        }
+        
+        .time-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .message {
+            margin: 15px 0;
+            font-size: 16px;
+            font-weight: 500;
+        }
+        
+        .reset-btn {
+            padding: 12px 20px;
+            background-color: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background-color 0.3s;
+        }
+        
+        .reset-btn:active {
+            background-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .footer {
+            margin-top: 30px;
+            color: white;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        /* 响应式调整 */
+        @media (max-width: 400px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 24px;
+            }
+            
+            .date-row, .time-row {
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            .time-value {
+                font-size: 28px;
+                width: 50px;
+                height: 50px;
+            }
+            
+            .calendar-widget {
+                top: 15px;
+                left: 15px;
+                width: 80px;
+                height: 80px;
+            }
+            
+            .calendar-day {
+                font-size: 22px;
+            }
+        }
+        
+        /* 防止iOS缩放 */
+        select {
+            font-size: 16px !important;
+        }
+        
+        /* 为iOS设备优化 */
+        @supports (-webkit-touch-callout: none) {
+            select {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 日历组件 -->
+    <div class="calendar-widget">
+        <div class="calendar-month" id="calendarMonth">九月</div>
+        <div class="calendar-day" id="calendarDay">15</div>
+        <div class="calendar-weekday" id="calendarWeekday">星期一</div>
+        <div class="calendar-year" id="calendarYear">2025</div>
+    </div>
+    
+    <div class="container">
+        <h1>移动端倒计时</h1>
+        <p class="description">设置目标时间，开始倒计时</p>
+        
+        <div class="datetime-selector">
+            <div class="date-row">
+                <div class="select-group">
+                    <label for="yearSelect">年</label>
+                    <select id="yearSelect"></select>
+                </div>
+                
+                <div class="select-group">
+                    <label for="monthSelect">月</label>
+                    <select id="monthSelect"></select>
+                </div>
+                
+                <div class="select-group">
+                    <label for="daySelect">日</label>
+                    <select id="daySelect"></select>
+                </div>
+            </div>
+            
+            <div class="time-row">
+                <div class="select-group">
+                    <label for="hourSelect">时</label>
+                    <select id="hourSelect"></select>
+                </div>
+                
+                <div class="select-group">
+                    <label for="minuteSelect">分</label>
+                    <select id="minuteSelect"></select>
+                </div>
+                
+                <div class="select-group">
+                    <label for="secondSelect">秒</label>
+                    <select id="secondSelect"></select>
+                </div>
+            </div>
+        </div>
+        
+        <button class="button" id="startCountdown">
+            <i class="fas fa-play-circle"></i> 开始倒计时
+        </button>
+        
+        <div id="countdown" class="countdown">
+            <h2 class="countdown-title">距离目标时间还有</h2>
+            <div class="countdown-timer">
+                <div class="time-unit">
+                    <div id="days" class="time-value">0</div>
+                    <div class="time-label">天</div>
+                </div>
+                <div class="time-unit">
+                    <div id="hours" class="time-value">0</div>
+                    <div class="time-label">时</div>
+                </div>
+                <div class="time-unit">
+                    <div id="minutes" class="time-value">0</div>
+                    <div class="time-label">分</div>
+                </div>
+                <div class="time-unit">
+                    <div id="seconds" class="time-value">0</div>
+                    <div class="time-label">秒</div>
+                </div>
+            </div>
+            <div id="message" class="message"></div>
+            <button class="reset-btn" id="resetCountdown">
+                <i class="fas fa-redo"></i> 重新设置
+            </button>
+        </div>
+    </div>
+    
+    <div class="footer">
+        <p>移动端倒计时工具 &copy; 2023</p>
+    </div>
+
+    <script>
+        // 在页面加载完成后执行
+        document.addEventListener('DOMContentLoaded', function() {
+            // 更新日历组件
+            function updateCalendar() {
+                const now = new Date();
+                const monthNames = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
+                const dayNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+                
+                document.getElementById('calendarMonth').textContent = monthNames[now.getMonth()];
+                document.getElementById('calendarDay').textContent = now.getDate();
+                document.getElementById('calendarWeekday').textContent = dayNames[now.getDay()];
+                document.getElementById('calendarYear').textContent = now.getFullYear();
+            }
+            
+            // 初始化日历
+            updateCalendar();
+            
+            // 获取所有下拉框元素
+            const yearSelect = document.getElementById('yearSelect');
+            const monthSelect = document.getElementById('monthSelect');
+            const daySelect = document.getElementById('daySelect');
+            const hourSelect = document.getElementById('hourSelect');
+            const minuteSelect = document.getElementById('minuteSelect');
+            const secondSelect = document.getElementById('secondSelect');
+            const startBtn = document.getElementById('startCountdown');
+            const resetBtn = document.getElementById('resetCountdown');
+            const countdownElement = document.getElementById('countdown');
+            const daysElement = document.getElementById('days');
+            const hoursElement = document.getElementById('hours');
+            const minutesElement = document.getElementById('minutes');
+            const secondsElement = document.getElementById('seconds');
+            const messageElement = document.getElementById('message');
+            
+            let countdownInterval = null;
+            
+            // 获取当前日期
+            const currentDate = new Date();
+            
+            // 生成年份选项（当前年份到后10年）
+            for (let i = currentDate.getFullYear(); i <= currentDate.getFullYear() + 10; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                if (i === currentDate.getFullYear()) {
+                    option.selected = true;
+                }
+                yearSelect.appendChild(option);
+            }
+            
+            // 生成月份选项（1-12月）
+            for (let i = 1; i <= 12; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i;
+                if (i === currentDate.getMonth() + 1) {
+                    option.selected = true;
+                }
+                monthSelect.appendChild(option);
+            }
+            
+            // 根据年月生成日期选项的函数
+            function updateDays() {
+                const year = parseInt(yearSelect.value);
+                const month = parseInt(monthSelect.value);
+                // 计算当前月份的天数
+                const daysInMonth = new Date(year, month, 0).getDate();
+                // 获取当前选择的日期
+                const selectedDay = parseInt(daySelect.value) || currentDate.getDate();
+                // 清空现有选项
+                daySelect.innerHTML = '';
+                // 生成新的日期选项
+                for (let i = 1; i <= daysInMonth; i++) {
+                    const option = document.createElement('option');
+                    option.value = i;
+                    option.textContent = i;
+                    if (i === selectedDay) {
+                        option.selected = true;
+                    }
+                    daySelect.appendChild(option);
+                }
+                // 如果之前选择的日期大于当前月份的天数，选择最后一天
+                if (selectedDay > daysInMonth) {
+                    daySelect.value = daysInMonth;
+                }
+            }
+            
+            // 初始化日期选项
+            updateDays();
+            
+            // 生成小时选项（0-23时）
+            for (let i = 0; i < 24; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i < 10 ? '0' + i : i;
+                if (i === currentDate.getHours()) {
+                    option.selected = true;
+                }
+                hourSelect.appendChild(option);
+            }
+            
+            // 生成分钟选项（0-59分）
+            for (let i = 0; i < 60; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i < 10 ? '0' + i : i;
+                if (i === currentDate.getMinutes()) {
+                    option.selected = true;
+                }
+                minuteSelect.appendChild(option);
+            }
+            
+            // 生成秒钟选项（0-59秒）
+            for (let i = 0; i < 60; i++) {
+                const option = document.createElement('option');
+                option.value = i;
+                option.textContent = i < 10 ? '0' + i : i;
+                if (i === currentDate.getSeconds()) {
+                    option.selected = true;
+                }
+                secondSelect.appendChild(option);
+            }
+            
+            // 当年份或月份变化时更新日期选项
+            yearSelect.addEventListener('change', updateDays);
+            monthSelect.addEventListener('change', updateDays);
+            
+            // 开始倒计时
+            startBtn.addEventListener('click', function() {
+                // 获取选择的日期时间
+                const year = parseInt(yearSelect.value);
+                const month = parseInt(monthSelect.value) - 1; // 月份从0开始
+                const day = parseInt(daySelect.value);
+                const hour = parseInt(hourSelect.value);
+                const minute = parseInt(minuteSelect.value);
+                const second = parseInt(secondSelect.value);
+                
+                // 创建目标日期对象
+                const targetDate = new Date(year, month, day, hour, minute, second);
+                
+                // 检查是否选择了有效日期
+                if (isNaN(targetDate.getTime())) {
+                    alert('请选择有效的日期和时间！');
+                    return;
+                }
+                
+                // 检查是否选择了未来的时间
+                if (targetDate <= new Date()) {
+                    alert('请选择未来的日期和时间！');
+                    return;
+                }
+                
+                // 显示倒计时区域
+                countdownElement.classList.add('active');
+                
+                // 开始倒计时
+                startCountdown(targetDate);
+                
+                // 滚动到倒计时区域
+                countdownElement.scrollIntoView({ behavior: 'smooth' });
+            });
+            
+            // 重置倒计时
+            resetBtn.addEventListener('click', function() {
+                // 停止当前的倒计时
+                if (countdownInterval) {
+                    clearInterval(countdownInterval);
+                }
+                
+                // 隐藏倒计时区域
+                countdownElement.classList.remove('active');
+                
+                // 重置显示
+                daysElement.textContent = '0';
+                hoursElement.textContent = '0';
+                minutesElement.textContent = '0';
+                secondsElement.textContent = '0';
+                messageElement.textContent = '';
+                
+                // 滚动到顶部
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+            
+            // 倒计时函数
+            function startCountdown(targetDate) {
+                // 先立即更新一次显示
+                updateCountdownDisplay(targetDate);
+                
+                // 设置定时器，每秒更新一次
+                countdownInterval = setInterval(function() {
+                    updateCountdownDisplay(targetDate);
+                }, 1000);
+            }
+            
+            // 更新倒计时显示
+            function updateCountdownDisplay(targetDate) {
+                // 获取当前时间
+                const now = new Date();
+                
+                // 计算时间差（毫秒）
+                const timeDifference = targetDate - now;
+                
+                // 如果时间已到
+                if (timeDifference <= 0) {
+                    clearInterval(countdownInterval);
+                    daysElement.textContent = '0';
+                    hoursElement.textContent = '0';
+                    minutesElement.textContent = '0';
+                    secondsElement.textContent = '0';
+                    messageElement.textContent = '时间到！';
+                    messageElement.style.color = '#ffeb3b';
+                    return;
+                }
+                
+                // 计算天、时、分、秒
+                const days = Math.floor(timeDifference / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((timeDifference % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((timeDifference % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeDifference % (1000 * 60)) / 1000);
+                
+                // 更新显示
+                daysElement.textContent = days;
+                hoursElement.textContent = hours < 10 ? '0' + hours : hours;
+                minutesElement.textContent = minutes < 10 ? '0' + minutes : minutes;
+                secondsElement.textContent = seconds < 10 ? '0' + seconds : seconds;
+                
+                // 如果剩余时间小于1天，显示特别消息
+                if (timeDifference < 24 * 60 * 60 * 1000) {
+                    messageElement.textContent = '不到1天了！';
+                    messageElement.style.color = '#ff9800';
+                } else {
+                    messageElement.textContent = '';
+                }
+            }
+        });
+    </script>
+</body>
+</html>
